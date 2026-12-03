@@ -1,0 +1,113 @@
+name: smart-medical-erp
+
+x-api-environment: &api-environment
+  APP_ENV: ${APP_ENV:-development}
+  PLATFORM_DSN: mysql+asyncmy://erp_platform:${PLATFORM_DB_PASSWORD:?Set PLATFORM_DB_PASSWORD}@mysql/platform_db?charset=utf8mb4
+  CATALOGUE_DSN: mysql+asyncmy://erp_catalogue:${CATALOGUE_DB_PASSWORD:?Set CATALOGUE_DB_PASSWORD}@mysql/medicine_master_db?charset=utf8mb4
+  JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+  OTP_SECRET: ${OTP_SECRET:?Set OTP_SECRET}
+  TENANT_KEY: ${TENANT_KEY:?Set TENANT_KEY}
+  REDIS_URL: redis://redis:6379/0
+  BROKER_URL: redis://redis:6379/1
+  SMTP_HOST: ${SMTP_HOST:-mailpit}
+  SMTP_PORT: ${SMTP_PORT:-1025}
+  SMTP_SENDER: ${SMTP_SENDER:-accounts@example.test}
+  SMS_PROVIDER: ${SMS_PROVIDER:-development}
+  DEV_SMS_INBOX: ${DEV_SMS_INBOX:-sms@example.test}
+  TRUSTED_HOSTS: '${TRUSTED_HOSTS:-["localhost","127.0.0.1","api","testserver"]}'
+  CORS_ORIGINS: '${CORS_ORIGINS:-[]}'
+  RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+  RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  environment: *api-environment
+  depends_on:
+    mysql:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    migrate:
+      condition: service_completed_successfully
+
+services:
+  mysql:
+    image: mysql:8.4.13
+    command: ["--max-connections=120", "--partial-revokes=OFF"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD}
+      PLATFORM_DB_PASSWORD: ${PLATFORM_DB_PASSWORD}
+      CATALOGUE_DB_PASSWORD: ${CATALOGUE_DB_PASSWORD}
+      MIGRATOR_DB_PASSWORD: ${MIGRATOR_DB_PASSWORD:?Set MIGRATOR_DB_PASSWORD}
+      PROVISIONER_DB_PASSWORD: ${PROVISIONER_DB_PASSWORD:?Set PROVISIONER_DB_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./infrastructure/docker/init-mysql.sh:/docker-entrypoint-initdb.d/01-erp.sh:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7.4.9-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:v1.29.0
+    ports: ["127.0.0.1:8025:8025"]
+
+  migrate:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      <<: *api-environment
+      PLATFORM_DSN: mysql+asyncmy://erp_migrator:${MIGRATOR_DB_PASSWORD}@mysql/platform_db?charset=utf8mb4
+      CATALOGUE_DSN: mysql+asyncmy://erp_migrator:${MIGRATOR_DB_PASSWORD}@mysql/medicine_master_db?charset=utf8mb4
+      PROVISIONER_DSN: mysql+asyncmy://erp_provisioner:${PROVISIONER_DB_PASSWORD}@mysql/?charset=utf8mb4
+    depends_on:
+      mysql:
+        condition: service_healthy
+    command: ["sh", "-ec", "python -m app.database.migrate platform && python -m app.database.migrate catalogue && python -m app.database.migrate tenant"]
+
+  api:
+    <<: *backend
+    ports: ["127.0.0.1:8000:8000"]
+
+  provisioning:
+    <<: *backend
+    environment:
+      <<: *api-environment
+      PROVISIONER_DSN: mysql+asyncmy://erp_provisioner:${PROVISIONER_DB_PASSWORD}@mysql/?charset=utf8mb4
+    command: ["celery", "-A", "app.workers.tasks:celery", "worker", "-Q", "provisioning", "--concurrency=1"]
+
+  catalogue:
+    <<: *backend
+    command: ["celery", "-A", "app.workers.tasks:celery", "worker", "-Q", "catalogue", "--concurrency=1"]
+
+  scheduler:
+    <<: *backend
+    command: ["celery", "-A", "app.workers.tasks:celery", "beat", "--schedule=/tmp/erp-celerybeat"]
+
+  admin:
+    build:
+      context: apps/admin-web
+    environment:
+      ERP_API_ORIGIN: http://api:8000
+      ERP_ADMIN_ORIGIN: ${ERP_ADMIN_ORIGIN:-http://localhost:3000}
+    depends_on: [api]
+    ports: ["127.0.0.1:3000:3000"]
+
+volumes:
+  mysql_data:
+  redis_data:

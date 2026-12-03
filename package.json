@@ -1,0 +1,22 @@
+{
+  "name": "smart-medical-erp",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Smart Medical ERP — FastAPI multi-tenant backend, Next.js operations admin, and Expo mobile app",
+  "scripts": {
+    "start:local": "powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File ./scripts/start-local.ps1",
+    "stop:local": "powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File ./scripts/start-local.ps1 -Stop",
+    "start:android": "powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File ./scripts/start-android.ps1",
+    "start:emulator": "powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File ./scripts/start-android.ps1 -Standalone",
+    "rebuild:emulator": "powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File ./scripts/start-android.ps1 -Standalone -Rebuild",
+    "clean:cache": "powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File ./scripts/clean-workspace.ps1",
+    "clean:deep": "powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File ./scripts/clean-workspace.ps1 -IncludeBuildCaches",
+    "mobile:start": "npm --prefix apps/mobile start",
+    "mobile:android": "npm --prefix apps/mobile run android",
+    "mobile:typecheck": "npm --prefix apps/mobile run typecheck",
+    "admin:dev": "npm --prefix apps/admin-web run dev",
+    "admin:build": "npm --prefix apps/admin-web run build",
+    "admin:typecheck": "npm --prefix apps/admin-web run typecheck",
+    "typecheck": "npm run mobile:typecheck && npm run admin:typecheck"
+  }
+}

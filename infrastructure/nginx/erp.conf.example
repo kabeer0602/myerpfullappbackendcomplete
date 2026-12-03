@@ -1,0 +1,40 @@
+limit_req_zone $binary_remote_addr zone=erp_auth:10m rate=15r/m;
+
+server {
+    listen 443 ssl;
+    server_name api.example.invalid;
+    ssl_certificate /run/secrets/api_fullchain;
+    ssl_certificate_key /run/secrets/api_key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    client_max_body_size 1m;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    location ~ ^/api/v1/(auth|admin/login)(/|$) {
+        limit_req zone=erp_auth burst=25 nodelay;
+        limit_req_status 429;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_pass http://api:8000;
+    }
+    location / {
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_pass http://api:8000;
+    }
+}
+
+server {
+    listen 443 ssl;
+    server_name admin.example.invalid;
+    ssl_certificate /run/secrets/admin_fullchain;
+    ssl_certificate_key /run/secrets/admin_key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    client_max_body_size 1m;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    location / {
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_pass http://admin:3000;
+    }
+}

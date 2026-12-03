@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "My ERP",
+    "slug": "smart-medical-erp",
+    "version": "3.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/my-erp-glass-icon.png",
+    "plugins": [
+      "expo-secure-store",
+      ["expo-splash-screen", { "backgroundColor": "#F3F7FF", "image": "./assets/my-erp-glass-icon.png", "imageWidth": 96 }]
+    ],
+    "ios": {"bundleIdentifier": "in.smartmedical.erp"},
+    "android": {"package": "in.smartmedical.erp", "versionCode": 2}
+  }
+}

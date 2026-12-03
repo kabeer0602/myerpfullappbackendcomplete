@@ -1,0 +1,10 @@
+.cache
+.erp-local
+.venv
+.env
+.git
+.vscode
+apps
+docs
+**/__pycache__
+**/.pytest_cache

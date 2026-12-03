@@ -1,0 +1,43 @@
+{
+  "files.exclude": {
+    "**/.git": true,
+    "**/.cache": true,
+    "**/.erp-local": true,
+    "**/.venv": true,
+    "**/__pycache__": true,
+    "**/.pytest_cache": true,
+    "**/.next": true,
+    "**/.expo": true,
+    "**/node_modules": true,
+    "**/*.tsbuildinfo": true,
+    "apps/mobile/android/.gradle": true,
+    "apps/mobile/android/.kotlin": true,
+    "apps/mobile/android/app/.cxx": true,
+    "apps/mobile/android/app/build": true,
+    "apps/mobile/modules/*/android/build": true
+  },
+  "files.watcherExclude": {
+    "**/.git/objects/**": true,
+    "**/.git/subtree-cache/**": true,
+    "**/.cache/**": true,
+    "**/.erp-local/**": true,
+    "**/.venv/**": true,
+    "**/node_modules/**": true,
+    "**/.next/**": true,
+    "**/.expo/**": true,
+    "apps/mobile/android/**": true
+  },
+  "search.exclude": {
+    "**/.cache": true,
+    "**/.erp-local": true,
+    "**/.venv": true,
+    "**/node_modules": true,
+    "**/.next": true,
+    "**/.expo": true,
+    "**/package-lock.json": true,
+    "apps/mobile/android": true
+  },
+  "typescript.tsdk": "apps/admin-web/node_modules/typescript/lib",
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe",
+  "editor.formatOnSave": false
+}
